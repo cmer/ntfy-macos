@@ -1,0 +1,81 @@
+name: NtfyClient
+options:
+  bundleIdPrefix: org.bloomworks
+  deploymentTarget:
+    macOS: "14.0"
+  createIntermediateGroups: true
+settings:
+  base:
+    SWIFT_VERSION: "6.0"
+    SWIFT_DEFAULT_ACTOR_ISOLATION: MainActor
+    SWIFT_APPROACHABLE_CONCURRENCY: YES
+    MARKETING_VERSION: "0.1.0"
+    CURRENT_PROJECT_VERSION: "1"
+    # Local builds are ad-hoc signed. Scripts/release.sh overrides this with
+    # automatic signing for App Store and Developer ID builds.
+    CODE_SIGN_STYLE: Manual
+    CODE_SIGN_IDENTITY: "-"
+    DEVELOPMENT_TEAM: ""
+    ENABLE_USER_SCRIPT_SANDBOXING: YES
+targets:
+  NtfyClient:
+    type: application
+    platform: macOS
+    sources:
+      - NtfyClient
+    info:
+      path: NtfyClient/Info.plist
+      properties:
+        CFBundleDisplayName: ntfy Client
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSUIElement: true
+        LSApplicationCategoryType: public.app-category.utilities
+        # Only standard HTTPS; skips the export compliance question on every upload.
+        ITSAppUsesNonExemptEncryption: false
+        NSHumanReadableCopyright: "© 2026 Carl Mercier. MIT License."
+        # Self-hosted ntfy servers are often plain HTTP on a LAN hostname.
+        NSAppTransportSecurity:
+          NSAllowsArbitraryLoads: true
+        CFBundleURLTypes:
+          - CFBundleURLName: org.bloomworks-ntfy.subscribe
+            CFBundleURLSchemes: [ntfy]
+    entitlements:
+      path: NtfyClient/NtfyClient.entitlements
+      properties:
+        com.apple.security.app-sandbox: true
+        com.apple.security.network.client: true
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.bloomworks-ntfy
+        PRODUCT_NAME: ntfy Client
+        PRODUCT_MODULE_NAME: NtfyClient
+        ENABLE_HARDENED_RUNTIME: YES
+        GENERATE_INFOPLIST_FILE: NO
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+      configs:
+        Release:
+          # Debugger attach entitlement; notarization rejects it.
+          CODE_SIGN_INJECT_BASE_ENTITLEMENTS: NO
+  NtfyClientTests:
+    type: bundle.unit-test
+    platform: macOS
+    sources:
+      - NtfyClientTests
+    dependencies:
+      - target: NtfyClient
+    settings:
+      base:
+        PRODUCT_BUNDLE_IDENTIFIER: org.bloomworks-ntfy.tests
+        # The app's product name differs from its target name.
+        TEST_HOST: "$(BUILT_PRODUCTS_DIR)/ntfy Client.app/Contents/MacOS/ntfy Client"
+        BUNDLE_LOADER: "$(TEST_HOST)"
+        GENERATE_INFOPLIST_FILE: YES
+schemes:
+  NtfyClient:
+    build:
+      targets:
+        NtfyClient: all
+        NtfyClientTests: [test]
+    test:
+      targets: [NtfyClientTests]

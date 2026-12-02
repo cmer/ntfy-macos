@@ -1,0 +1,26 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "tiny-text",
+        "value": "*",
+        "files": [
+          "docs/mockups/menubar.html"
+        ],
+        "createdAt": "2026-12-02T03:21:18.365Z",
+        "reason": "claude: static mockup reproducing native macOS menu bar type scale (11-13pt) on vibrancy"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "docs/mockups/menubar.html"
+        ],
+        "createdAt": "2026-12-02T03:21:18.378Z",
+        "reason": "claude: static mockup reproducing native macOS menu bar type scale (11-13pt) on vibrancy"
+      }
+    ]
+  }
+}

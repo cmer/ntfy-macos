@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Topic Settings</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+
+  .win {
+    max-width: 712px; margin: 0 auto; border-radius: 12px; overflow: hidden; color: #f2f2f7;
+    background: #1f1e24; display: grid; grid-template-columns: 150px 190px 1fr; height: 600px;
+    box-shadow: 0 0 0 .5px rgba(255,255,255,.16) inset, 0 20px 50px rgba(0,0,0,.45);
+  }
+
+  /* sidebar */
+  .side { background: rgba(255,255,255,.035); padding: 12px 8px; border-right: .5px solid rgba(255,255,255,.08); }
+  .lights { display: flex; gap: 8px; padding: 2px 6px 18px; }
+  .lights i { width: 12px; height: 12px; border-radius: 50%; display: block; }
+  .nav { display: flex; align-items: center; gap: 8px; font-size: 12.5px; padding: 6px 8px; border-radius: 7px; color: rgba(235,235,245,.85); }
+  .nav.on { background: rgba(10,132,255,.9); color: #fff; }
+  .nav .ic { width: 20px; height: 20px; border-radius: 5px; display: grid; place-items: center; font-size: 11px; }
+
+  /* topic list */
+  .list { border-right: .5px solid rgba(255,255,255,.08); display: flex; flex-direction: column; }
+  .list-head { font-size: 13px; font-weight: 650; padding: 16px 14px 10px; }
+  .search { margin: 0 10px 8px; font-size: 11.5px; padding: 5px 8px; border-radius: 7px; background: rgba(0,0,0,.25); color: rgba(235,235,245,.45); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.1); }
+  .srv { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: rgba(235,235,245,.45); padding: 10px 14px 4px; }
+  .topic { display: flex; align-items: center; gap: 9px; padding: 7px 10px; margin: 0 6px; border-radius: 7px; font-size: 12.5px; }
+  .topic.on { background: rgba(255,255,255,.1); }
+  .topic .em { font-size: 14px; }
+  .topic .nm { flex: 1; min-width: 0; }
+  .topic .sub { font-size: 11px; color: rgba(235,235,245,.5); }
+  .st { width: 7px; height: 7px; border-radius: 50%; }
+  .muted { opacity: .5; }
+  .list-foot { margin-top: auto; display: flex; gap: 2px; padding: 8px; border-top: .5px solid rgba(255,255,255,.08); }
+  .pm { width: 24px; height: 22px; display: grid; place-items: center; border-radius: 5px; font-size: 15px; color: rgba(235,235,245,.8); }
+
+  /* detail */
+  .detail { padding: 16px 18px; overflow: hidden; }
+  .dh { display: flex; align-items: center; gap: 12px; margin-bottom: 14px; }
+  .big { width: 40px; height: 40px; border-radius: 10px; background: rgba(48,209,88,.16); display: grid; place-items: center; font-size: 21px; }
+  .dh h2 { font-size: 15px; font-weight: 650; }
+  .dh .url { font-size: 11px; color: rgba(235,235,245,.5); font-family: ui-monospace, "SF Mono", Menlo, monospace; margin-top: 2px; }
+  .live { margin-left: auto; font-size: 11px; color: #30d158; display: flex; align-items: center; gap: 5px; }
+  .live i { width: 6px; height: 6px; border-radius: 50%; background: #30d158; }
+
+  .group { background: rgba(255,255,255,.045); border-radius: 9px; margin-bottom: 12px; box-shadow: inset 0 0 0 .5px rgba(255,255,255,.06); }
+  .gl { font-size: 11px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: rgba(235,235,245,.45); margin: 0 0 5px 4px; }
+  .f { display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 8px 12px; font-size: 12.5px; }
+  .f + .f { border-top: .5px solid rgba(255,255,255,.07); }
+  .f .hint { font-size: 11px; color: rgba(235,235,245,.5); margin-top: 1px; }
+  .pop { font-size: 12px; padding: 3px 8px; border-radius: 6px; background: rgba(255,255,255,.1); white-space: nowrap; }
+  .seg { display: flex; background: rgba(0,0,0,.25); border-radius: 6px; padding: 2px; font-size: 11px; }
+  .seg span { padding: 2px 8px; border-radius: 4px; color: rgba(235,235,245,.7); }
+  .seg .on { background: rgba(255,255,255,.18); color: #fff; }
+  .tog { width: 30px; height: 18px; border-radius: 999px; background: rgba(255,255,255,.18); position: relative; flex: none; }
+  .tog::after { content: ""; position: absolute; top: 2px; left: 2px; width: 14px; height: 14px; border-radius: 50%; background: #fff; }
+  .tog.on { background: #30d158; }
+  .tog.on::after { left: 14px; }
+
+  .rule { padding: 8px 12px; font-size: 12px; display: flex; align-items: center; gap: 6px; flex-wrap: wrap; }
+  .rule + .rule { border-top: .5px solid rgba(255,255,255,.07); }
+  .tok { padding: 2px 7px; border-radius: 5px; background: rgba(10,132,255,.22); color: #9fcbff; font-size: 11.5px; }
+  .tok.o { background: rgba(255,159,10,.2); color: #ffcf80; }
+  .kw { color: rgba(235,235,245,.5); font-size: 11.5px; }
+</style>
+</head>
+<body>
+<div class="win">
+  <aside class="side">
+    <div class="lights"><i style="background:#ff5f57"></i><i style="background:#febc2e"></i><i style="background:#28c840"></i></div>
+    <div class="nav"><span class="ic" style="background:#8e8e93">⚙︎</span>General</div>
+    <div class="nav on"><span class="ic" style="background:rgba(255,255,255,.25)">#</span>Topics</div>
+    <div class="nav"><span class="ic" style="background:#5e5ce6">⇄</span>Servers</div>
+    <div class="nav"><span class="ic" style="background:#ff9f0a">ƒ</span>Rules</div>
+    <div class="nav"><span class="ic" style="background:#bf5af2">⌘</span>Shortcuts</div>
+    <div class="nav"><span class="ic" style="background:#30d158">↺</span>History</div>
+  </aside>
+
+  <section class="list">
+    <div class="list-head">Topics</div>
+    <div class="search">Search topics</div>
+    <div class="srv">ntfy.sh</div>
+    <div class="topic on"><span class="em">🚀</span><span class="nm">deploys<div class="sub">hatchbox-a8f3k2</div></span><span class="st" style="background:#30d158"></span></div>
+    <div class="topic"><span class="em">🐙</span><span class="nm">github<div class="sub">gh-carl-ci</div></span><span class="st" style="background:#30d158"></span></div>
+    <div class="topic muted"><span class="em">📈</span><span class="nm">stocks<div class="sub">muted until 5 PM</div></span><span class="st" style="background:#8e8e93"></span></div>
+    <div class="srv">ntfy.home.lan</div>
+    <div class="topic"><span class="em">🏠</span><span class="nm">homelab<div class="sub">alerts · token auth</div></span><span class="st" style="background:#30d158"></span></div>
+    <div class="topic"><span class="em">💾</span><span class="nm">backups<div class="sub">backups</div></span><span class="st" style="background:#ff9f0a"></span></div>
+    <div class="list-foot"><span class="pm">+</span><span class="pm">−</span></div>
+  </section>
+
+  <section class="detail">
+    <div class="dh">
+      <div class="big">🚀</div>
+      <div>
+        <h2>deploys</h2>
+        <div class="url">ntfy.sh/hatchbox-a8f3k2</div>
+      </div>
+      <div class="live"><i></i>Connected</div>
+    </div>
+
+    <div class="gl">Delivery</div>
+    <div class="group">
+      <div class="f"><span>Show notifications</span><span class="tog on"></span></div>
+      <div class="f"><div>Minimum priority<div class="hint">Lower-priority messages go to history only</div></div>
+        <div class="seg"><span>1</span><span class="on">2</span><span>3</span><span>4</span><span>5</span></div></div>
+      <div class="f"><span>Sound</span><span class="pop">Glass ▾</span></div>
+      <div class="f"><div>Break through Focus at priority 5<div class="hint">Sent as time-sensitive</div></div><span class="tog on"></span></div>
+      <div class="f"><span>Mute</span><span class="pop">Not muted ▾</span></div>
+    </div>
+
+    <div class="gl">Rules for this topic</div>
+    <div class="group">
+      <div class="rule"><span class="kw">If tags contain</span><span class="tok">x</span><span class="kw">or</span><span class="tok">rotating_light</span><span class="kw">→</span><span class="tok o">sound Basso</span><span class="tok o">keep on screen</span></div>
+      <div class="rule"><span class="kw">If title matches</span><span class="tok">/staging/</span><span class="kw">→</span><span class="tok o">history only</span></div>
+    </div>
+  </section>
+</div>
+</body>
+</html>

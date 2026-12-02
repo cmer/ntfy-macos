@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Entitlements for App Store and Developer ID builds (Scripts/release.sh).
+  Same as NtfyClient.entitlements (generated from project.yml), plus entitlements that
+  need a provisioning profile. Local ad-hoc builds can't carry those: macOS refuses to
+  launch them. Keep the two files in sync.
+-->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<!-- Priority 5 messages can break through Focus. -->
+	<key>com.apple.developer.usernotifications.time-sensitive</key>
+	<true/>
+</dict>
+</plist>

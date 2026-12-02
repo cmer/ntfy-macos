@@ -1,0 +1,208 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Menu Bar Popover</title>
+<style>
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body { font-family: -apple-system, BlinkMacSystemFont, "SF Pro Text", "Helvetica Neue", sans-serif; -webkit-font-smoothing: antialiased; }
+
+  .desk {
+    position: relative; width: 100%; max-width: 712px; height: 640px; margin: 0 auto;
+    border-radius: 12px; overflow: hidden;
+    background:
+      radial-gradient(120% 80% at 15% 100%, #3b2a6b 0%, transparent 60%),
+      radial-gradient(90% 70% at 90% 10%, #0f4c5c 0%, transparent 60%),
+      linear-gradient(160deg, #141826 0%, #1d1530 100%);
+  }
+
+  /* menu bar */
+  .menubar {
+    height: 26px; display: flex; align-items: center; justify-content: space-between;
+    padding: 0 12px; font-size: 12.5px; color: rgba(255,255,255,.92);
+    background: rgba(20,20,28,.45); backdrop-filter: blur(20px);
+  }
+  .menubar .left { display: flex; gap: 16px; }
+  .menubar .left b { font-weight: 700; }
+  .menubar .right { display: flex; gap: 14px; align-items: center; }
+  .mb-icon { width: 16px; height: 16px; opacity: .85; }
+  .ours {
+    position: relative; display: grid; place-items: center; width: 26px; height: 20px;
+    border-radius: 5px; background: rgba(255,255,255,.22);
+  }
+  .ours .dot {
+    position: absolute; top: 2px; right: 4px; width: 6px; height: 6px; border-radius: 50%;
+    background: #ff5f57; box-shadow: 0 0 0 1.5px #2a2238;
+  }
+
+  /* popover */
+  .pop {
+    position: absolute; top: 34px; right: 96px; width: 352px;
+    border-radius: 14px; overflow: hidden; color: #f2f2f7;
+    background: rgba(38,36,48,.82); backdrop-filter: blur(40px) saturate(160%);
+    box-shadow: 0 0 0 .5px rgba(255,255,255,.18) inset, 0 24px 60px rgba(0,0,0,.55), 0 0 0 .5px rgba(0,0,0,.6);
+  }
+  .pop-head { display: flex; align-items: center; gap: 10px; padding: 12px 12px 10px 14px; }
+  .pop-head h1 { font-size: 13.5px; font-weight: 650; letter-spacing: -.01em; }
+  .status { font-size: 11px; color: rgba(235,235,245,.6); display: flex; align-items: center; gap: 5px; }
+  .status i { width: 6px; height: 6px; border-radius: 50%; background: #30d158; display: inline-block; }
+  .head-btns { margin-left: auto; display: flex; gap: 4px; }
+  .ibtn {
+    width: 26px; height: 26px; border-radius: 7px; display: grid; place-items: center;
+    color: rgba(235,235,245,.75); background: rgba(255,255,255,.06);
+  }
+  .ibtn svg { width: 14px; height: 14px; }
+
+  .chips { display: flex; gap: 6px; padding: 0 14px 10px; overflow: hidden; }
+  .chip {
+    font-size: 11px; padding: 3px 9px; border-radius: 999px; white-space: nowrap;
+    background: rgba(255,255,255,.07); color: rgba(235,235,245,.8);
+  }
+  .chip.on { background: #0a84ff; color: #fff; }
+  .chip .n { opacity: .7; margin-left: 3px; }
+
+  .section { font-size: 11px; font-weight: 600; text-transform: uppercase; letter-spacing: .06em;
+    color: rgba(235,235,245,.45); padding: 8px 14px 4px; }
+
+  .row {
+    display: grid; grid-template-columns: 30px 1fr auto; gap: 10px; padding: 9px 14px;
+    position: relative; border-top: .5px solid rgba(255,255,255,.06);
+  }
+  .row.unread::before {
+    content: ""; position: absolute; left: 5px; top: 20px; width: 6px; height: 6px; border-radius: 50%; background: #0a84ff;
+  }
+  .row.hover { background: rgba(255,255,255,.06); }
+  .avatar { width: 30px; height: 30px; border-radius: 8px; display: grid; place-items: center; font-size: 15px; }
+  .t { font-size: 12.5px; font-weight: 600; line-height: 1.3; }
+  .b { font-size: 12px; color: rgba(235,235,245,.72); line-height: 1.35; margin-top: 1px; }
+  .meta { font-size: 11px; color: rgba(235,235,245,.45); margin-top: 4px; display: flex; gap: 6px; align-items: center; }
+  .tag { padding: 1px 6px; border-radius: 4px; background: rgba(255,255,255,.07); }
+  .prio { color: #ff6961; font-weight: 600; }
+  .time { font-size: 11px; color: rgba(235,235,245,.45); white-space: nowrap; }
+  .actions { display: flex; gap: 6px; margin-top: 7px; }
+  .act { font-size: 11px; padding: 3px 9px; border-radius: 6px; background: rgba(255,255,255,.1); }
+  .act.primary { background: #0a84ff; }
+  .fail .t { color: #ff8a80; }
+  .thumb { margin-top: 7px; height: 54px; border-radius: 7px;
+    background: linear-gradient(135deg, #2d3a4a, #3d5266 50%, #26323f); position: relative; overflow: hidden; }
+  .thumb::after { content: "front-door.jpg"; position: absolute; left: 8px; bottom: 6px; font-size: 11px; color: rgba(255,255,255,.7); }
+  .thumb svg { position: absolute; right: 10px; top: 10px; opacity: .3; }
+
+  .compose { display: flex; gap: 8px; align-items: center; padding: 10px 12px; border-top: .5px solid rgba(255,255,255,.1); background: rgba(0,0,0,.12); }
+  .topic-pick { font-size: 11px; padding: 5px 8px; border-radius: 7px; background: rgba(255,255,255,.08); white-space: nowrap; color: rgba(235,235,245,.85); }
+  .input { flex: 1; font-size: 12px; padding: 6px 9px; border-radius: 7px; background: rgba(0,0,0,.25);
+    color: rgba(235,235,245,.4); box-shadow: inset 0 0 0 .5px rgba(255,255,255,.12); }
+  .send { width: 26px; height: 26px; border-radius: 50%; background: #0a84ff; display: grid; place-items: center; }
+
+  .foot { display: flex; justify-content: space-between; padding: 8px 14px 10px; font-size: 11.5px; color: rgba(235,235,245,.6); }
+
+  /* system notification banner */
+  .banner {
+    position: absolute; top: 36px; right: -6px; width: 0; /* hidden at narrow widths */
+  }
+  .callout {
+    position: absolute; left: 16px; bottom: 16px; width: 230px; font-size: 11.5px; line-height: 1.45;
+    color: rgba(235,235,245,.75);
+  }
+  .callout b { color: #fff; font-weight: 600; }
+  .callout li { margin-left: 14px; margin-top: 4px; }
+</style>
+</head>
+<body>
+<div class="desk">
+  <div class="menubar">
+    <div class="left"><b>Finder</b><span>File</span><span>Edit</span><span>View</span><span>Go</span><span>Window</span></div>
+    <div class="right">
+      <svg class="mb-icon" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.4"><path d="M2 6.5a9 9 0 0 1 12 0M4.3 9a5.5 5.5 0 0 1 7.4 0M6.6 11.5a2 2 0 0 1 2.8 0"/></svg>
+      <svg class="mb-icon" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.4"><rect x="1.5" y="4.5" width="11" height="7" rx="2"/><path d="M14 7v2"/><rect x="3" y="6" width="7" height="4" rx="1" fill="#fff" stroke="none"/></svg>
+      <span class="ours">
+        <svg viewBox="0 0 16 16" width="15" height="15" fill="none" stroke="#fff" stroke-width="1.5" stroke-linecap="round"><path d="M4 11V7a4 4 0 0 1 8 0v4l1 1.5H3z"/><path d="M6.5 14h3"/></svg>
+        <span class="dot"></span>
+      </span>
+      <span>Tue Dec 1&nbsp;&nbsp;9:41 AM</span>
+    </div>
+  </div>
+
+  <div class="pop">
+    <div class="pop-head">
+      <div>
+        <h1>Notifications</h1>
+        <div class="status"><i></i>5 topics · 2 servers · live</div>
+      </div>
+      <div class="head-btns">
+        <span class="ibtn" title="Snooze"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><path d="M13 9.5A5.5 5.5 0 1 1 6.5 3a4.5 4.5 0 0 0 6.5 6.5z"/></svg></span>
+        <span class="ibtn" title="Settings"><svg viewBox="0 0 16 16" fill="none" stroke="currentColor" stroke-width="1.5"><circle cx="8" cy="8" r="2.2"/><path d="M8 1.5v2M8 12.5v2M1.5 8h2M12.5 8h2M3.4 3.4l1.4 1.4M11.2 11.2l1.4 1.4M3.4 12.6l1.4-1.4M11.2 4.8l1.4-1.4"/></svg></span>
+      </div>
+    </div>
+
+    <div class="chips">
+      <span class="chip on">All<span class="n">3</span></span>
+      <span class="chip">🚀 deploys<span class="n">2</span></span>
+      <span class="chip">🏠 homelab</span>
+      <span class="chip">💾 backups<span class="n">1</span></span>
+      <span class="chip">🐙 github</span>
+    </div>
+
+    <div class="section">Today</div>
+
+    <div class="row unread fail hover">
+      <div class="avatar" style="background:rgba(255,69,58,.18)">🚀</div>
+      <div>
+        <div class="t">❌ Deploy failed — storefront</div>
+        <div class="b">Build step <code>assets:precompile</code> exited 1 on web-2.</div>
+        <div class="meta"><span class="prio">▲ urgent</span><span class="tag">hatchbox</span><span class="tag">production</span></div>
+        <div class="actions"><span class="act primary">View logs</span><span class="act">Retry deploy</span></div>
+      </div>
+      <div class="time">2m</div>
+    </div>
+
+    <div class="row unread">
+      <div class="avatar" style="background:rgba(48,209,88,.16)">🚀</div>
+      <div>
+        <div class="t">✅ Deployed api to production</div>
+        <div class="b">a41f9c2 · “Fix webhook retries” by carl · 48s</div>
+        <div class="meta"><span class="tag">hatchbox</span></div>
+      </div>
+      <div class="time">14m</div>
+    </div>
+
+    <div class="row unread">
+      <div class="avatar" style="background:rgba(255,214,10,.15)">🏠</div>
+      <div>
+        <div class="t">Motion at front door</div>
+        <div class="b">Camera 1 detected a person.</div>
+        <div class="thumb"><svg width="22" height="22" viewBox="0 0 16 16" fill="none" stroke="#fff" stroke-width="1.3"><rect x="1.5" y="3" width="13" height="10" rx="2"/><circle cx="8" cy="8" r="2.5"/></svg></div>
+      </div>
+      <div class="time">1h</div>
+    </div>
+
+    <div class="row">
+      <div class="avatar" style="background:rgba(10,132,255,.16)">💾</div>
+      <div>
+        <div class="t">Nightly backup complete</div>
+        <div class="b">412 GB → B2 · 3h 12m · 0 errors</div>
+      </div>
+      <div class="time">6h</div>
+    </div>
+
+    <div class="compose">
+      <span class="topic-pick">🏠 homelab ▾</span>
+      <span class="input">Publish a message…</span>
+      <span class="send"><svg width="12" height="12" viewBox="0 0 16 16" fill="#fff"><path d="M8 2l5 6H9.5v6h-3V8H3z"/></svg></span>
+    </div>
+    <div class="foot"><span>Mark all as read</span><span>Open history ⌘H</span></div>
+  </div>
+
+  <div class="callout">
+    <b>Menu bar popover</b>
+    <ul>
+      <li>Red dot on the bell = unread urgent message</li>
+      <li>Topic chips filter the feed</li>
+      <li>ntfy action buttons, click URLs and image attachments shown inline</li>
+      <li>Quick publish to any topic</li>
+    </ul>
+  </div>
+</div>
+</body>
+</html>
