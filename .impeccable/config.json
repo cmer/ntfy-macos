@@ -20,6 +20,24 @@
         ],
         "createdAt": "2026-12-02T03:21:18.378Z",
         "reason": "claude: static mockup reproducing native macOS menu bar type scale (11-13pt) on vibrancy"
+      },
+      {
+        "rule": "kicker-above-heading",
+        "value": "*",
+        "files": [
+          "Scripts/screenshots/index.html"
+        ],
+        "createdAt": "2026-12-02T06:10:00.000Z",
+        "reason": "claude: App Store screenshot frames (submitted); section labels and macOS-style banner/menu bar text are deliberate"
+      },
+      {
+        "rule": "low-contrast",
+        "value": "*",
+        "files": [
+          "Scripts/screenshots/index.html"
+        ],
+        "createdAt": "2026-12-02T06:10:00.000Z",
+        "reason": "claude: App Store screenshot frames (submitted); section labels and macOS-style banner/menu bar text are deliberate"
       }
     ]
   }
