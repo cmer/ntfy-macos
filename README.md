@@ -45,15 +45,15 @@ Scripts/release.sh 1.2.0 --no-upload     # sign and package locally, publish not
 
 The version comes from the tag (or the argument) and the build number is a UTC timestamp, so `MARKETING_VERSION` in `project.yml` only matters for local builds. The tag is created if needed and pushed only after the uploads succeed. The App Store build is signed automatically through the App Store Connect API key, which also handles notarization. The Developer ID build uses the Developer ID Application certificate in your keychain, with a provisioning profile that `Scripts/asc-profile.swift` creates through the API. The profile is needed for the time-sensitive notifications entitlement, and cloud-managed Developer ID signing needs Account Holder approval. Distribution builds use `NtfyClient/NtfyClient-Distribution.entitlements`; local builds can't carry provisioning-only entitlements, so they leave it out.
 
-Before the first App Store upload, create the app record in App Store Connect with the bundle ID `org.bloomworks-ntfy`.
+Before the first App Store upload, create the app record in App Store Connect with the bundle ID `org.bloomworks.ntfy`.
 
 ## Where things live
 
 | What | Where |
 |---|---|
-| Servers, topics, settings | `~/Library/Containers/org.bloomworks-ntfy/Data/Library/Application Support/NtfyClient/config.json` |
+| Servers, topics, settings | `~/Library/Containers/org.bloomworks.ntfy/Data/Library/Application Support/NtfyClient/config.json` |
 | Message history | `messages.json` in the same folder |
-| Passwords and tokens | Keychain, service `org.bloomworks-ntfy.server` |
+| Passwords and tokens | Keychain, service `org.bloomworks.ntfy.server` |
 
 ## Code map
 

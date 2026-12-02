@@ -38,7 +38,7 @@ targets:
         NSAppTransportSecurity:
           NSAllowsArbitraryLoads: true
         CFBundleURLTypes:
-          - CFBundleURLName: org.bloomworks-ntfy.subscribe
+          - CFBundleURLName: org.bloomworks.ntfy.subscribe
             CFBundleURLSchemes: [ntfy]
     entitlements:
       path: NtfyClient/NtfyClient.entitlements
@@ -47,7 +47,7 @@ targets:
         com.apple.security.network.client: true
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: org.bloomworks-ntfy
+        PRODUCT_BUNDLE_IDENTIFIER: org.bloomworks.ntfy
         PRODUCT_NAME: ntfy Client
         PRODUCT_MODULE_NAME: NtfyClient
         ENABLE_HARDENED_RUNTIME: YES
@@ -66,7 +66,7 @@ targets:
       - target: NtfyClient
     settings:
       base:
-        PRODUCT_BUNDLE_IDENTIFIER: org.bloomworks-ntfy.tests
+        PRODUCT_BUNDLE_IDENTIFIER: org.bloomworks.ntfy.tests
         # The app's product name differs from its target name.
         TEST_HOST: "$(BUILT_PRODUCTS_DIR)/ntfy Client.app/Contents/MacOS/ntfy Client"
         BUNDLE_LOADER: "$(TEST_HOST)"

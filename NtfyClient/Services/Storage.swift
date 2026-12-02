@@ -43,7 +43,7 @@ struct Persistence {
 
 /// Server passwords and access tokens.
 enum Keychain {
-    private static let service = "org.bloomworks-ntfy.server"
+    private static let service = "org.bloomworks.ntfy.server"
 
     static func secret(for serverID: UUID) -> String? {
         var query = baseQuery(serverID)

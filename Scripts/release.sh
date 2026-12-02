@@ -25,7 +25,7 @@ APP_NAME="ntfy Client"
 SLUG=ntfy-Client
 PROJECT=NtfyClient.xcodeproj
 SCHEME=NtfyClient
-BUNDLE_ID=org.bloomworks-ntfy
+BUNDLE_ID=org.bloomworks.ntfy
 
 VERSION=""
 TARGETS=all
@@ -176,7 +176,7 @@ if wants github; then
   CERT_SHA1=$(security find-identity -v -p codesigning | awk '/"Developer ID Application:/ {print $2; exit}')
   [[ -n $CERT_SHA1 ]] || die "No Developer ID Application certificate in the keychain."
   PROFILE=$(ASC_KEY_ID=$ASC_KEY_ID ASC_ISSUER_ID=$ASC_ISSUER_ID ASC_KEY_PATH=$ASC_KEY_PATH \
-    swift Scripts/asc-profile.swift "$BUNDLE_ID" "$APP_NAME Developer ID" "$CERT_SHA1" USERNOTIFICATIONS_TIMESENSITIVE)
+    swift Scripts/asc-profile.swift "$BUNDLE_ID" "$BUNDLE_ID Developer ID" "$CERT_SHA1" USERNOTIFICATIONS_TIMESENSITIVE)
 
   step "Signing with Developer ID"
   export_archive developer-id export "$OUT/DeveloperID" "<key>signingStyle</key><string>manual</string>
