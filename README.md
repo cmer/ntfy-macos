@@ -17,7 +17,7 @@ Requires macOS 14 or later.
 ## Install
 
 - **Mac App Store:** [ntfy Client for macOS](https://apps.apple.com/app/id6841788882)
-- **Homebrew:** `brew install --cask cmer/tap/ntfy-client`
+- **Homebrew:** `brew trust --cask cmer/tap/ntfy-client && brew install --cask cmer/tap/ntfy-client`
 - **Download:** the `.dmg` from [the latest release](https://github.com/cmer/ntfy-macos/releases/latest)
 
 The Homebrew and download builds update themselves (Settings → General → Updates).
