@@ -47,6 +47,11 @@ The version comes from the tag (or the argument) and the build number is a UTC t
 
 Before the first App Store upload, create the app record in App Store Connect with the bundle ID `org.bloomworks.ntfy`.
 
+
+### App Store screenshots
+
+`make screenshots` renders the app's real views with sample data (`NtfyClientTests/ScreenshotRenderer.swift`, skipped in normal test runs), frames them with `Scripts/screenshots/index.html` in headless Chrome, and writes 2880×1800 PNGs to `docs/app-store/screenshots/`.
+
 ## Where things live
 
 | What | Where |

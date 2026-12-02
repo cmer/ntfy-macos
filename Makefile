@@ -3,7 +3,7 @@ DERIVED := build/DerivedData
 APP_NAME := ntfy Client.app
 APP      := $(DERIVED)/Build/Products/Release/$(APP_NAME)
 
-.PHONY: project build debug test run install icon release clean
+.PHONY: project build debug test run install icon screenshots release clean
 
 project:
 	xcodegen generate --quiet
@@ -30,6 +30,10 @@ install: build
 
 icon:
 	swift Scripts/make-icon.swift
+
+# App Store screenshots into docs/app-store/screenshots/.
+screenshots:
+	Scripts/screenshots/render.sh
 
 # make release VERSION=1.2.0 [TARGETS=appstore|github|all]. See Scripts/release.sh --help.
 release:

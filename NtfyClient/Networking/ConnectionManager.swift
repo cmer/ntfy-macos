@@ -21,6 +21,11 @@ final class ConnectionManager {
 
     private(set) var status: [Server.ID: Status] = [:]
 
+    #if DEBUG
+    /// Lets the App Store screenshot renderer show servers as connected.
+    func overrideStatus(_ status: [Server.ID: Status]) { self.status = status }
+    #endif
+
     /// Called for every `message` event.
     @ObservationIgnored var onMessage: ((Server.ID, NtfyMessage) -> Void)?
     /// Unix time to resume from (inclusive), so a reconnect catches up on
