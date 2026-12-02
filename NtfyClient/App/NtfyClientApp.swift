@@ -27,6 +27,9 @@ final class AppDelegate: NSObject, NSApplicationDelegate {
         // Unit tests run inside the app; don't connect to anything there.
         guard ProcessInfo.processInfo.environment["XCTestConfigurationFilePath"] == nil else { return }
         AppModel.shared.start()
+        #if SPARKLE
+        Updater.shared.start()
+        #endif
     }
 
     func application(_ application: NSApplication, open urls: [URL]) {

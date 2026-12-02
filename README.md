@@ -10,9 +10,17 @@ An unofficial macOS menu bar app for [ntfy](https://ntfy.sh). Subscribe to topic
 - Catches up on missed messages after sleep, network changes or a restart, without duplicates
 - Username/password or access-token auth, stored in the Keychain
 - `ntfy://host/topic` links subscribe in one click
-- Sandboxed, no third-party dependencies
+- Sandboxed. The App Store build has no third-party dependencies; the GitHub build adds [Sparkle](https://sparkle-project.org) for updates
 
 Requires macOS 14 or later.
+
+## Install
+
+- **Mac App Store:** [ntfy Client for macOS](https://apps.apple.com/app/id6841788882)
+- **Homebrew:** `brew install --cask cmer/tap/ntfy-client`
+- **Download:** the `.dmg` from [the latest release](https://github.com/cmer/ntfy-macos/releases/latest)
+
+The Homebrew and download builds update themselves (Settings → General → Updates).
 
 ## Build
 
@@ -29,10 +37,10 @@ Local builds are ad-hoc signed. Install to `/Applications` before turning on "La
 
 ## Releasing
 
-`Scripts/release.sh` runs the tests, archives once, then:
+`Scripts/release.sh` runs the tests, then:
 
-- **App Store:** signs and uploads to App Store Connect. The build lands in TestFlight; submit it for review there.
-- **GitHub:** signs with Developer ID, notarizes and staples, then publishes a GitHub release with `ntfy-Client-<version>.dmg`, a `.zip` and `SHA256SUMS.txt`.
+- **App Store:** archives the `NtfyClient` target, signs it and uploads it to App Store Connect. The build lands in TestFlight; submit it for review there.
+- **GitHub:** archives the `NtfyClientDirect` target (the same app plus Sparkle), signs it with Developer ID, notarizes and staples it, then publishes a GitHub release with `ntfy-Client-<version>.dmg`, a `.zip`, `SHA256SUMS.txt` and `appcast.xml`. It then bumps the `ntfy-client` cask in [cmer/homebrew-tap](https://github.com/cmer/homebrew-tap).
 
 ```sh
 cp Scripts/release.env.example Scripts/release.env   # once: API key and team ID
@@ -46,6 +54,16 @@ Scripts/release.sh 1.2.0 --no-upload     # sign and package locally, publish not
 The version comes from the tag (or the argument) and the build number is a UTC timestamp, so `MARKETING_VERSION` in `project.yml` only matters for local builds. The tag is created if needed and pushed only after the uploads succeed. The App Store build is signed automatically through the App Store Connect API key, which also handles notarization. The Developer ID build uses the Developer ID Application certificate in your keychain, with a provisioning profile that `Scripts/asc-profile.swift` creates through the API. The profile is needed for the time-sensitive notifications entitlement, and cloud-managed Developer ID signing needs Account Holder approval. Distribution builds use `NtfyClient/NtfyClient-Distribution.entitlements`; local builds can't carry provisioning-only entitlements, so they leave it out.
 
 Before the first App Store upload, create the app record in App Store Connect with the bundle ID `org.bloomworks.ntfy`.
+
+### Updates (Sparkle)
+
+The GitHub build checks `https://github.com/cmer/ntfy-macos/releases/latest/download/appcast.xml`, which always resolves to the newest published release. Updates are signed with an EdDSA key stored in the login keychain under the Sparkle account `org.bloomworks.ntfy`; its public half is `SUPublicEDKey` in `project.yml`. Without that private key no update can be shipped to existing installs, so keep a backup:
+
+```sh
+build/DerivedData/SourcePackages/artifacts/sparkle/Sparkle/bin/generate_keys --account org.bloomworks.ntfy -x sparkle-key.txt
+```
+
+The release is created as a draft and published only after its appcast is attached, so the feed never points at a release without one. Sparkle compares build numbers, so every release must have a newer build than the last.
 
 
 ### App Store screenshots

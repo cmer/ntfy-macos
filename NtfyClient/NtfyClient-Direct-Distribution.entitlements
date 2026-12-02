@@ -1,0 +1,23 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+  Entitlements for Developer ID builds of NtfyClientDirect (Scripts/release.sh).
+  NtfyClient-Distribution.entitlements plus the mach-lookup exceptions Sparkle's
+  installer needs from the sandbox. Keep in sync with NtfyClient-Direct.entitlements.
+-->
+<plist version="1.0">
+<dict>
+	<key>com.apple.security.app-sandbox</key>
+	<true/>
+	<key>com.apple.security.network.client</key>
+	<true/>
+	<!-- Priority 5 messages can break through Focus. -->
+	<key>com.apple.developer.usernotifications.time-sensitive</key>
+	<true/>
+	<key>com.apple.security.temporary-exception.mach-lookup.global-name</key>
+	<array>
+		<string>org.bloomworks.ntfy-spks</string>
+		<string>org.bloomworks.ntfy-spki</string>
+	</array>
+</dict>
+</plist>

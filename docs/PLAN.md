@@ -60,7 +60,7 @@ Same behavior as the Ruby script, done properly: resume without duplicates, keep
 5. Rules, global hotkey, App Intents, history window with search.
 6. ✅ App icon, release script: App Store upload, Developer ID signing + notarization, GitHub Releases.
 7. ✅ Time-sensitive notifications entitlement (release builds).
-8. In-app updates for the GitHub build (Sparkle).
+8. ✅ In-app updates for the GitHub build (Sparkle), Homebrew cask in cmer/homebrew-tap.
 
 ## Decisions
 

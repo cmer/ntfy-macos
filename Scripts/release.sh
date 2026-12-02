@@ -9,7 +9,8 @@
 #   appstore       Upload to App Store Connect. The build lands in TestFlight; submit it for
 #                  review in App Store Connect.
 #   github         Developer ID sign, notarize and staple, then publish a GitHub release with
-#                  a .dmg, a .zip and SHA256SUMS.txt.
+#                  a .dmg, a .zip, SHA256SUMS.txt and the Sparkle appcast.xml, and bump the
+#                  Homebrew cask in cmer/homebrew-tap.
 #   all            Both (default).
 #   --draft        Create the GitHub release as a draft.
 #   --no-upload    Build and sign locally only: no upload, notarization, tag or release.
@@ -18,6 +19,10 @@
 # Signing is automatic and cloud-managed through the App Store Connect API key in
 # Scripts/release.env, so no certificates or profiles are installed by hand. The build
 # number is a UTC timestamp (YYYYMMDDHHMM); override it with BUILD=....
+#
+# The App Store build comes from the NtfyClient target. The GitHub build comes from
+# NtfyClientDirect, which adds Sparkle; its updates are signed with the EdDSA key in the
+# login keychain (Sparkle account org.bloomworks.ntfy).
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
@@ -25,7 +30,14 @@ APP_NAME="ntfy Client"
 SLUG=ntfy-Client
 PROJECT=NtfyClient.xcodeproj
 SCHEME=NtfyClient
+DIRECT_SCHEME=NtfyClientDirect
 BUNDLE_ID=org.bloomworks.ntfy
+GH_REPO=cmer/ntfy-macos
+TAP_REPO=cmer/homebrew-tap
+CASK=ntfy-client
+SPARKLE_KEY_ACCOUNT=org.bloomworks.ntfy
+DERIVED=build/DerivedData
+SPARKLE_BIN=$DERIVED/SourcePackages/artifacts/sparkle/Sparkle/bin
 
 VERSION=""
 TARGETS=all
@@ -75,7 +87,6 @@ fi
 TAG=v$VERSION
 BUILD=${BUILD:-$(date -u +%Y%m%d%H%M)}
 OUT=build/release/$VERSION-$BUILD
-ARCHIVE=$OUT/$SCHEME.xcarchive
 
 TAG_EXISTS=0
 if git rev-parse -q --verify "refs/tags/$TAG" >/dev/null; then
@@ -93,6 +104,10 @@ if wants github && [[ $UPLOAD == 1 ]]; then
   gh auth status >/dev/null 2>&1 || die "gh isn't signed in: gh auth login"
   if gh release view "$TAG" >/dev/null 2>&1; then die "GitHub release $TAG already exists."; fi
 fi
+if wants github; then
+  security find-generic-password -s https://sparkle-project.org -a "$SPARKLE_KEY_ACCOUNT" >/dev/null 2>&1 \
+    || die "Sparkle key '$SPARKLE_KEY_ACCOUNT' isn't in the login keychain (generate_keys --account $SPARKLE_KEY_ACCOUNT)."
+fi
 
 echo "$APP_NAME $VERSION ($BUILD) · targets: $TARGETS · upload: $([[ $UPLOAD == 1 ]] && echo yes || echo no)"
 mkdir -p "$OUT"
@@ -101,27 +116,31 @@ step "Generating Xcode project"
 xcodegen generate --quiet
 
 step "Running tests"
-if ! xcodebuild test -project "$PROJECT" -scheme "$SCHEME" -derivedDataPath build/DerivedData \
+if ! xcodebuild test -project "$PROJECT" -scheme "$SCHEME" -derivedDataPath "$DERIVED" \
      -destination 'platform=macOS' >"$OUT/tests.log" 2>&1; then
   grep -E "error:|✘|failed" "$OUT/tests.log" | tail -n 30 >&2 || true
   die "Tests failed. Full log: $OUT/tests.log"
 fi
 grep -E "^✔ Test run" "$OUT/tests.log" || true
 
-# --- Archive (once, shared by both destinations) --------------------------------------------
-# Distribution builds get extra entitlements (time-sensitive notifications) that local
-# ad-hoc builds can't have.
-step "Archiving"
-xcodebuild archive -quiet \
-  -project "$PROJECT" -scheme "$SCHEME" -configuration Release \
-  -destination 'generic/platform=macOS' -archivePath "$ARCHIVE" \
-  MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" \
-  CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Development" DEVELOPMENT_TEAM="$TEAM_ID" \
-  CODE_SIGN_ENTITLEMENTS=NtfyClient/NtfyClient-Distribution.entitlements \
-  "${XCODE_AUTH[@]}"
+# --- Archive --------------------------------------------------------------------------------
+# archive SCHEME ENTITLEMENTS: archives to $OUT/SCHEME.xcarchive. Distribution builds get
+# extra entitlements (time-sensitive notifications) that local ad-hoc builds can't have.
+archive() {
+  local scheme=$1 entitlements=$2
+  step "Archiving $scheme"
+  xcodebuild archive -quiet \
+    -project "$PROJECT" -scheme "$scheme" -configuration Release -derivedDataPath "$DERIVED" \
+    -destination 'generic/platform=macOS' -archivePath "$OUT/$scheme.xcarchive" \
+    MARKETING_VERSION="$VERSION" CURRENT_PROJECT_VERSION="$BUILD" \
+    CODE_SIGN_STYLE=Automatic CODE_SIGN_IDENTITY="Apple Development" DEVELOPMENT_TEAM="$TEAM_ID" \
+    CODE_SIGN_ENTITLEMENTS="$entitlements" \
+    "${XCODE_AUTH[@]}"
+}
 
-# export_archive METHOD DESTINATION(upload|export) DIR [extra plist XML]
+# export_archive SCHEME METHOD DESTINATION(upload|export) DIR [extra plist XML]
 export_archive() {
+  local archive=$OUT/$1.xcarchive; shift
   local method=$1 destination=$2 dir=$3 extra=${4:-}
   local options=$OUT/ExportOptions-$method.plist
   [[ -n $extra ]] || extra="<key>signingStyle</key><string>automatic</string>"
@@ -139,7 +158,7 @@ export_archive() {
 </dict>
 </plist>
 PLIST
-  xcodebuild -exportArchive -archivePath "$ARCHIVE" -exportOptionsPlist "$options" -exportPath "$dir" \
+  xcodebuild -exportArchive -archivePath "$archive" -exportOptionsPlist "$options" -exportPath "$dir" \
     "${XCODE_AUTH[@]}"
 }
 
@@ -158,17 +177,19 @@ notarize() {
 
 # --- App Store ------------------------------------------------------------------------------
 if wants appstore; then
+  archive "$SCHEME" NtfyClient/NtfyClient-Distribution.entitlements
   if [[ $UPLOAD == 1 ]]; then
     step "Signing and uploading to App Store Connect"
-    export_archive app-store-connect upload "$OUT/AppStore"
+    export_archive "$SCHEME" app-store-connect upload "$OUT/AppStore"
   else
     step "Signing App Store build"
-    export_archive app-store-connect export "$OUT/AppStore"
+    export_archive "$SCHEME" app-store-connect export "$OUT/AppStore"
   fi
 fi
 
 # --- GitHub (Developer ID) ------------------------------------------------------------------
 if wants github; then
+  archive "$DIRECT_SCHEME" NtfyClient/NtfyClient-Direct-Distribution.entitlements
   # Cloud-managed Developer ID certificates need Account Holder approval, so Developer ID
   # builds are signed with the certificate in the local keychain and a profile made
   # through the API (needed for the time-sensitive notifications entitlement).
@@ -179,7 +200,7 @@ if wants github; then
     swift Scripts/asc-profile.swift "$BUNDLE_ID" "$BUNDLE_ID Developer ID" "$CERT_SHA1" USERNOTIFICATIONS_TIMESENSITIVE)
 
   step "Signing with Developer ID"
-  export_archive developer-id export "$OUT/DeveloperID" "<key>signingStyle</key><string>manual</string>
+  export_archive "$DIRECT_SCHEME" developer-id export "$OUT/DeveloperID" "<key>signingStyle</key><string>manual</string>
 	<key>signingCertificate</key><string>$CERT_SHA1</string>
 	<key>provisioningProfiles</key><dict><key>$BUNDLE_ID</key><string>$PROFILE</string></dict>"
   APP="$OUT/DeveloperID/$APP_NAME.app"
@@ -215,7 +236,67 @@ if wants github; then
     spctl --assess --type execute -v "$APP"
   fi
   (cd "$OUT" && shasum -a 256 "$(basename "$DMG")" "$(basename "$ZIP")" > SHA256SUMS.txt)
+  [[ -d $APP/Contents/Frameworks/Sparkle.framework ]] || die "The GitHub build doesn't include Sparkle."
+  [[ $("$SPARKLE_BIN/generate_keys" --account "$SPARKLE_KEY_ACCOUNT" -p) == \
+     $(defaults read "$PWD/$APP/Contents/Info.plist" SUPublicEDKey) ]] \
+    || die "SUPublicEDKey in the app doesn't match the Sparkle key '$SPARKLE_KEY_ACCOUNT'."
+  # Sparkle installs the .zip; it checks the EdDSA signature against SUPublicEDKey first.
+  # sign_update reading the keychain itself triggers an access prompt; generate_keys (which
+  # created the item) doesn't, so export the key to a private temp file for the signing.
+  KEY_DIR=$(mktemp -d)
+  trap 'rm -rf "$KEY_DIR"' EXIT
+  "$SPARKLE_BIN/generate_keys" --account "$SPARKLE_KEY_ACCOUNT" -x "$KEY_DIR/key" >/dev/null
+  SPARKLE_SIGNATURE=$("$SPARKLE_BIN/sign_update" --ed-key-file - -p "$ZIP" < "$KEY_DIR/key")
+  rm -rf "$KEY_DIR"
+  [[ -n $SPARKLE_SIGNATURE ]] || die "sign_update didn't produce a signature."
 fi
+if wants appstore && [[ -d $OUT/AppStore ]]; then
+  [[ ! -e $OUT/$SCHEME.xcarchive/Products/Applications/$APP_NAME.app/Contents/Frameworks/Sparkle.framework ]] \
+    || die "The App Store build includes Sparkle."
+fi
+
+# write_appcast NOTES: the feed Sparkle reads from the latest GitHub release.
+write_appcast() {
+  local notes=$1
+  cat > "$OUT/appcast.xml" <<XML
+<?xml version="1.0" encoding="utf-8"?>
+<rss version="2.0" xmlns:sparkle="http://www.andymatuschak.org/xml-namespaces/sparkle">
+  <channel>
+    <title>$APP_NAME</title>
+    <item>
+      <title>$VERSION</title>
+      <pubDate>$(LC_ALL=C date -u '+%a, %d %b %Y %H:%M:%S +0000')</pubDate>
+      <sparkle:version>$BUILD</sparkle:version>
+      <sparkle:shortVersionString>$VERSION</sparkle:shortVersionString>
+      <sparkle:minimumSystemVersion>14.0</sparkle:minimumSystemVersion>
+      <sparkle:fullReleaseNotesLink>https://github.com/$GH_REPO/releases/tag/$TAG</sparkle:fullReleaseNotesLink>
+      <description sparkle:format="markdown"><![CDATA[${notes//]]>/]] >}]]></description>
+      <enclosure url="https://github.com/$GH_REPO/releases/download/$TAG/$(basename "$ZIP")"
+        length="$(stat -f %z "$ZIP")" type="application/octet-stream"
+        sparkle:edSignature="$SPARKLE_SIGNATURE" />
+    </item>
+  </channel>
+</rss>
+XML
+}
+
+# bump_cask: points the Homebrew cask at this release.
+bump_cask() {
+  local tap sha
+  tap=$(mktemp -d)
+  gh repo clone "$TAP_REPO" "$tap" -- -q --depth 1
+  sha=$(shasum -a 256 "$ZIP" | awk '{print $1}')
+  sed -i '' -E -e "s/^  version \".*\"/  version \"$VERSION\"/" -e "s/^  sha256 \".*\"/  sha256 \"$sha\"/" \
+    "$tap/Casks/$CASK.rb"
+  if git -C "$tap" diff --quiet; then
+    echo "Cask $CASK is already at $VERSION"
+  else
+    git -C "$tap" commit -qam "$CASK $VERSION"
+    git -C "$tap" push -q
+    echo "Cask $CASK updated to $VERSION"
+  fi
+  rm -rf "$tap"
+}
 
 if [[ $UPLOAD == 0 ]]; then
   step "Done. Signed builds are in $OUT (not uploaded or notarized)"
@@ -230,10 +311,18 @@ fi
 git push -q origin "$TAG"
 
 if wants github; then
+  # Created as a draft so the release never becomes "latest" without its appcast.
   step "Publishing GitHub release $TAG"
-  RELEASE_FLAGS=(--title "$APP_NAME $VERSION" --generate-notes --verify-tag)
-  [[ $DRAFT == 1 ]] && RELEASE_FLAGS+=(--draft)
-  gh release create "$TAG" "$DMG" "$ZIP" "$OUT/SHA256SUMS.txt" "${RELEASE_FLAGS[@]}"
+  gh release create "$TAG" "$DMG" "$ZIP" "$OUT/SHA256SUMS.txt" \
+    --title "$APP_NAME $VERSION" --generate-notes --verify-tag --draft >/dev/null
+  write_appcast "$(gh release view "$TAG" --json body -q .body)"
+  gh release upload "$TAG" "$OUT/appcast.xml"
+  if [[ $DRAFT == 0 ]]; then
+    gh release edit "$TAG" --draft=false --latest >/dev/null
+    step "Updating the Homebrew cask"
+    bump_cask
+  fi
+  gh release view "$TAG" --json url -q .url
 fi
 
 step "Released $APP_NAME $VERSION ($BUILD)"

@@ -117,6 +117,10 @@ struct GeneralSettingsView: View {
                 }
             }
 
+            #if SPARKLE
+            UpdatesSection()
+            #endif
+
             Section {
                 LabeledContent("Version", value: Bundle.main.versionString)
                 LabeledContent("Subscribe links") {
@@ -153,6 +157,22 @@ struct GeneralSettingsView: View {
         }
     }
 }
+
+#if SPARKLE
+struct UpdatesSection: View {
+    @Bindable private var updater = Updater.shared
+
+    var body: some View {
+        Section("Updates") {
+            Toggle("Check for updates automatically", isOn: $updater.automaticallyChecksForUpdates)
+            Toggle("Download and install updates automatically", isOn: $updater.automaticallyDownloadsUpdates)
+                .disabled(!updater.automaticallyChecksForUpdates)
+            Button("Check for Updates…") { updater.checkForUpdates() }
+                .disabled(!updater.canCheckForUpdates)
+        }
+    }
+}
+#endif
 
 extension Bundle {
     var versionString: String {
