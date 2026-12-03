@@ -43,6 +43,11 @@ Local builds are ad-hoc signed. Install to `/Applications` before turning on "La
 - **App Store:** archives the `NtfyClient` target, signs it and uploads it to App Store Connect. The build lands in TestFlight; submit it for review there.
 - **GitHub:** archives the `NtfyClientDirect` target (the same app plus Sparkle), signs it with Developer ID, notarizes and staples it, then publishes a GitHub release with `ntfy-Client-<version>.dmg`, a `.zip`, `SHA256SUMS.txt` and `appcast.xml`. It then bumps the `ntfy-client` cask in [cmer/homebrew-tap](https://github.com/cmer/homebrew-tap).
 
+First write what's new, for users. The script won't publish without both:
+
+- a `## <version>` section in `CHANGELOG.md`: every change, used as the GitHub release notes
+- `release/notes/<version>.md`: the highlights, shown in Sparkle's update window
+
 ```sh
 cp Scripts/release.env.example Scripts/release.env   # once: API key and team ID
 

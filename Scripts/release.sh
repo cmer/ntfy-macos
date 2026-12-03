@@ -16,6 +16,9 @@
 #   --no-upload    Build and sign locally only: no upload, notarization, tag or release.
 #   --allow-dirty  Skip the clean working tree check.
 #
+# Publishing needs a "## VERSION" section in CHANGELOG.md (the GitHub release notes) and, for
+# GitHub, release/notes/VERSION.md (Markdown, shown in Sparkle's update window).
+#
 # Signing is automatic and cloud-managed through the App Store Connect API key in
 # Scripts/release.env, so no certificates or profiles are installed by hand. The build
 # number is a UTC timestamp (YYYYMMDDHHMM); override it with BUILD=....
@@ -50,7 +53,7 @@ for arg in "$@"; do
     --draft) DRAFT=1 ;;
     --no-upload) UPLOAD=0 ;;
     --allow-dirty) ALLOW_DIRTY=1 ;;
-    -h|--help) sed -n '2,24p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
+    -h|--help) sed -n '2,28p' "$0" | sed 's/^# \{0,1\}//'; exit 0 ;;
     v[0-9]*|[0-9]*) VERSION=${arg#v} ;;
     *) echo "Unknown argument: $arg (see --help)" >&2; exit 2 ;;
   esac
@@ -97,6 +100,13 @@ fi
 # --- Preflight ------------------------------------------------------------------------------
 if [[ $ALLOW_DIRTY == 0 && -n $(git status --porcelain) ]]; then
   die "Working tree has uncommitted changes. Commit them or pass --allow-dirty."
+fi
+# The "## VERSION" section of the changelog, without its heading.
+CHANGES=$(awk -v version="$VERSION" '/^## / { found = ($2 == version); next } found' CHANGELOG.md | sed '/./,$!d')
+NOTES=release/notes/$VERSION.md
+if [[ $UPLOAD == 1 ]]; then
+  [[ -n $CHANGES ]] || die "CHANGELOG.md has no '## $VERSION' section, or it's empty."
+  if wants github; then [[ -s $NOTES ]] || die "Release notes missing: $NOTES"; fi
 fi
 command -v xcodegen >/dev/null || die "xcodegen is missing: brew install xcodegen"
 if wants github && [[ $UPLOAD == 1 ]]; then
@@ -314,8 +324,8 @@ if wants github; then
   # Created as a draft so the release never becomes "latest" without its appcast.
   step "Publishing GitHub release $TAG"
   gh release create "$TAG" "$DMG" "$ZIP" "$OUT/SHA256SUMS.txt" \
-    --title "$APP_NAME $VERSION" --generate-notes --verify-tag --draft >/dev/null
-  write_appcast "$(gh release view "$TAG" --json body -q .body)"
+    --title "$APP_NAME $VERSION" --notes "$CHANGES" --generate-notes --verify-tag --draft >/dev/null
+  write_appcast "$(cat "$NOTES")"
   gh release upload "$TAG" "$OUT/appcast.xml"
   if [[ $DRAFT == 0 ]]; then
     gh release edit "$TAG" --draft=false --latest >/dev/null
