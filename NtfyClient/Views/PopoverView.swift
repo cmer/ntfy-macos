@@ -163,6 +163,8 @@ struct PopoverView: View {
     }
 
     private func showSettings() {
+        // The popover is the key window here; it doesn't close by itself when Settings opens.
+        NSApp.keyWindow?.close()
         NSApp.activate()
         openSettings()
     }
