@@ -15,5 +15,8 @@
 	<!-- Priority 5 messages can break through Focus. -->
 	<key>com.apple.developer.usernotifications.time-sensitive</key>
 	<true/>
+	<!-- Servers and topics sync through iCloud key-value storage. -->
+	<key>com.apple.developer.ubiquity-kvstore-identifier</key>
+	<string>$(TeamIdentifierPrefix)org.bloomworks.ntfy</string>
 </dict>
 </plist>

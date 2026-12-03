@@ -12,10 +12,14 @@ struct Persistence {
     }
 
     private var configURL: URL { directory.appending(path: "config.json") }
+    private var syncURL: URL { directory.appending(path: "sync.json") }
     private var messagesURL: URL { directory.appending(path: "messages.json") }
 
     func loadConfig() -> Config? { load(Config.self, from: configURL) }
     func save(_ config: Config) { write(config, to: configURL) }
+    /// The configuration as of the last iCloud sync.
+    func loadSyncBase() -> SharedConfig { load(SharedConfig.self, from: syncURL) ?? SharedConfig() }
+    func save(_ syncBase: SharedConfig) { write(syncBase, to: syncURL) }
     func loadMessages() -> [StoredMessage] { load([StoredMessage].self, from: messagesURL) ?? [] }
     func save(_ messages: [StoredMessage]) { write(messages, to: messagesURL) }
 

@@ -90,9 +90,13 @@ let enabled = Set(list("/v1/bundleIds/\(bundleID)/bundleIdCapabilities").compact
     ($0["attributes"] as? JSON)?["capabilityType"] as? String
 })
 for capability in capabilities where !enabled.contains(capability) {
+    var attributes: JSON = ["capabilityType": capability]
+    if capability == "ICLOUD" {
+        attributes["settings"] = [["key": "ICLOUD_VERSION", "options": [["key": "XCODE_6", "enabled": true]]]]
+    }
     _ = request("POST", "/v1/bundleIdCapabilities", body: ["data": [
         "type": "bundleIdCapabilities",
-        "attributes": ["capabilityType": capability],
+        "attributes": attributes,
         "relationships": ["bundleId": ["data": ["type": "bundleIds", "id": bundleID]]],
     ]])
     FileHandle.standardError.write(Data("asc-profile: enabled \(capability) on \(bundleIdentifier)\n".utf8))

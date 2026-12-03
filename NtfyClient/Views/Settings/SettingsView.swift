@@ -92,6 +92,19 @@ struct GeneralSettingsView: View {
                 }
             }
 
+            Section {
+                Toggle("Sync with iCloud", isOn: Binding(get: { model.config.settings.iCloudSync }, set: { model.setCloudSync($0) }))
+                    .disabled(!CloudStore.isAvailable)
+            } header: {
+                Text("iCloud")
+            } footer: {
+                Text(CloudStore.isAvailable
+                    ? "Keeps servers and topics the same on all your Macs. Passwords, tokens, mutes and history stay on each Mac."
+                    : "Not available in this build: it isn't signed for iCloud.")
+                    .font(.caption)
+                    .foregroundStyle(.secondary)
+            }
+
             Section("Notifications") {
                 LabeledContent("Permission") {
                     Text(permissionText).foregroundStyle(model.notifier.authorization == .denied ? .red : .secondary)

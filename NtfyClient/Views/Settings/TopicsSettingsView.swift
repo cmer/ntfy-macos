@@ -48,7 +48,9 @@ struct TopicsSettingsView: View {
                 selection = model.config.topics.first?.id
             }
         } message: {
-            Text("Its messages will be removed from history.")
+            Text(model.config.settings.iCloudSync
+                ? "It will be removed from all your Macs, along with its messages. To stop it only here, set “On this Mac” to “Always off”."
+                : "Its messages will be removed from history.")
         }
         .onAppear {
             if selection == nil { selection = model.config.topics.first?.id }
@@ -70,12 +72,13 @@ private struct TopicListRow: View {
             Spacer()
             StatusDot(status: model.status(of: topic))
         }
-        .opacity(topic.enabled ? 1 : 0.55)
+        .opacity(topic.isActive ? 1 : 0.55)
         .padding(.vertical, 2)
     }
 
     private var subtitle: String {
-        if !topic.enabled { return "Paused" }
+        if !topic.isActive { return topic.enabled ? "Off on this Mac" : "Paused" }
+        if !topic.enabled { return "Only on this Mac" }
         if let until = topic.mutedUntil, topic.isMuted() {
             return until == .distantFuture ? "Muted" : "Muted until \(until.formatted(date: .omitted, time: .shortened))"
         }
@@ -115,6 +118,14 @@ struct TopicDetailView: View {
                 TextField("Display name", text: $topic.displayName, prompt: Text(topic.name))
                 TextField("Emoji", text: $topic.emoji)
                 Toggle("Subscribed", isOn: $topic.enabled)
+                if model.config.settings.iCloudSync {
+                    Picker("On this Mac", selection: $topic.enabledHere) {
+                        Text("Same as other Macs").tag(Bool?.none)
+                        Divider()
+                        Text("Always on").tag(Bool?.some(true))
+                        Text("Always off").tag(Bool?.some(false))
+                    }
+                }
             }
 
             Section {
@@ -133,7 +144,7 @@ struct TopicDetailView: View {
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
-            .disabled(!topic.enabled)
+            .disabled(!topic.enabled && !topic.isActive)
         }
         .formStyle(.grouped)
     }
@@ -158,7 +169,7 @@ struct TopicDetailView: View {
         case .connecting: "Connecting…"
         case let .failed(reason): reason
         case nil:
-            if !topic.enabled { "Paused" }
+            if !topic.isActive { topic.enabled ? "Off on this Mac" : "Paused" }
             else if !NtfyAPI.isValidTopic(topic.name) { "Invalid topic name" }
             else { "Not connected" }
         }

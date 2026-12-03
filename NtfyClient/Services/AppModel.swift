@@ -21,6 +21,7 @@ final class AppModel {
     let connections = ConnectionManager()
     let notifier = Notifier()
 
+    @ObservationIgnored private let cloud = CloudStore()
     @ObservationIgnored private let persistence: Persistence
     @ObservationIgnored private var knownKeys: Set<String>
     @ObservationIgnored private var syncTask: Task<Void, Never>?
@@ -43,6 +44,7 @@ final class AppModel {
         notifier.activate()
         connections.startMonitoring()
         scheduleSnoozeExpiry()
+        syncWithCloud()
         syncConnections()
     }
 
@@ -58,7 +60,7 @@ final class AppModel {
     }
 
     func status(of topic: Topic) -> ConnectionManager.Status? {
-        guard topic.enabled, NtfyAPI.isValidTopic(topic.name) else { return nil }
+        guard topic.isActive, NtfyAPI.isValidTopic(topic.name) else { return nil }
         return connections.status[topic.serverID]
     }
 
@@ -309,15 +311,69 @@ final class AppModel {
         syncTask = Task {
             try? await Task.sleep(for: .milliseconds(700))
             guard !Task.isCancelled else { return }
+            syncWithCloud()
             syncConnections()
         }
+    }
+
+    // MARK: iCloud
+
+    func setCloudSync(_ on: Bool) {
+        config.settings.iCloudSync = on
+        if on {
+            syncWithCloud()
+        } else {
+            // Without sync there's only one on/off state per topic.
+            for index in config.topics.indices {
+                config.topics[index].enabled = config.topics[index].isActive
+                config.topics[index].enabledHere = nil
+            }
+            // Turning it back on merges from scratch, so topics removed here in the meantime
+            // come back instead of disappearing from the other Macs.
+            persistence.save(SharedConfig())
+        }
+    }
+
+    private func syncWithCloud() {
+        guard config.settings.iCloudSync, CloudStore.isAvailable else { return }
+        cloud.start { [weak self] in self?.syncWithCloud() }
+        let base = persistence.loadSyncBase()
+        let current = cloud.load(base: base)
+        let result = ConfigSync.merge(config, cloud: current, base: base)
+        apply(result)
+        cloud.save(result.shared, replacing: current)
+        if result.shared != base { persistence.save(result.shared) }
+    }
+
+    func apply(_ result: ConfigSync.Result) {
+        guard result.config != config else { return }
+        for (old, new) in result.serverIDs {
+            if let secret = Keychain.secret(for: old), Keychain.secret(for: new) == nil { Keychain.setSecret(secret, for: new) }
+        }
+        let removedServers = Set(config.servers.map(\.id)).subtracting(result.config.servers.map(\.id))
+        for id in removedServers { Keychain.setSecret(nil, for: id) }
+
+        let topicIDs = Set(result.config.topics.map(\.id))
+        let removedTopics = Set(config.topics.map(\.id)).subtracting(topicIDs).subtracting(result.topicIDs.keys)
+        if !removedTopics.isEmpty || !result.serverIDs.isEmpty || !result.topicIDs.isEmpty {
+            messages = messages.compactMap { item in
+                guard !removedTopics.contains(item.topicID) else { return nil }
+                var item = item
+                item.serverID = result.serverIDs[item.serverID] ?? item.serverID
+                item.topicID = result.topicIDs[item.topicID] ?? item.topicID
+                return item
+            }
+            knownKeys.formUnion(messages.map(\.key))
+            scheduleSaveMessages()
+        }
+        config = result.config
     }
 
     func syncConnections() {
         var desired: [Server.ID: ConnectionManager.Subscription] = [:]
         for server in config.servers {
             guard let base = server.url else { continue }
-            let names = Set(topics(on: server.id).filter { $0.enabled && NtfyAPI.isValidTopic($0.name) }.map(\.name))
+            let names = Set(topics(on: server.id).filter { $0.isActive && NtfyAPI.isValidTopic($0.name) }.map(\.name))
             guard !names.isEmpty else { continue }
             desired[server.id] = .init(base: base, topics: names.sorted(), authorization: authorization(for: server))
         }

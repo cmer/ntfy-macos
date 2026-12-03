@@ -14,6 +14,9 @@
 	<!-- Priority 5 messages can break through Focus. -->
 	<key>com.apple.developer.usernotifications.time-sensitive</key>
 	<true/>
+	<!-- Servers and topics sync through iCloud key-value storage. -->
+	<key>com.apple.developer.ubiquity-kvstore-identifier</key>
+	<string>$(TeamIdentifierPrefix)org.bloomworks.ntfy</string>
 	<key>com.apple.security.temporary-exception.mach-lookup.global-name</key>
 	<array>
 		<string>org.bloomworks.ntfy-spks</string>

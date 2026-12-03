@@ -125,7 +125,7 @@ grep -E "^✔ Test run" "$OUT/tests.log" || true
 
 # --- Archive --------------------------------------------------------------------------------
 # archive SCHEME ENTITLEMENTS: archives to $OUT/SCHEME.xcarchive. Distribution builds get
-# extra entitlements (time-sensitive notifications) that local ad-hoc builds can't have.
+# extra entitlements (time-sensitive notifications, iCloud) that local ad-hoc builds can't have.
 archive() {
   local scheme=$1 entitlements=$2
   step "Archiving $scheme"
@@ -192,12 +192,12 @@ if wants github; then
   archive "$DIRECT_SCHEME" NtfyClient/NtfyClient-Direct-Distribution.entitlements
   # Cloud-managed Developer ID certificates need Account Holder approval, so Developer ID
   # builds are signed with the certificate in the local keychain and a profile made
-  # through the API (needed for the time-sensitive notifications entitlement).
+  # through the API (needed for the time-sensitive notifications and iCloud entitlements).
   step "Preparing the Developer ID profile"
   CERT_SHA1=$(security find-identity -v -p codesigning | awk '/"Developer ID Application:/ {print $2; exit}')
   [[ -n $CERT_SHA1 ]] || die "No Developer ID Application certificate in the keychain."
   PROFILE=$(ASC_KEY_ID=$ASC_KEY_ID ASC_ISSUER_ID=$ASC_ISSUER_ID ASC_KEY_PATH=$ASC_KEY_PATH \
-    swift Scripts/asc-profile.swift "$BUNDLE_ID" "$BUNDLE_ID Developer ID" "$CERT_SHA1" USERNOTIFICATIONS_TIMESENSITIVE)
+    swift Scripts/asc-profile.swift "$BUNDLE_ID" "$BUNDLE_ID Developer ID" "$CERT_SHA1" USERNOTIFICATIONS_TIMESENSITIVE ICLOUD)
 
   step "Signing with Developer ID"
   export_archive "$DIRECT_SCHEME" developer-id export "$OUT/DeveloperID" "<key>signingStyle</key><string>manual</string>

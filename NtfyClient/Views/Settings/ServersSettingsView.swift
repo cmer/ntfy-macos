@@ -41,6 +41,8 @@ struct ServersSettingsView: View {
                 if let selection { model.removeServer(id: selection) }
                 selection = model.config.servers.first?.id
             }
+        } message: {
+            if model.config.settings.iCloudSync { Text("It will be removed from all your Macs.") }
         }
         .onAppear {
             if selection == nil { selection = model.config.servers.first?.id }
@@ -89,7 +91,7 @@ private struct ServerDetailView: View {
                         Button(secretSaved ? "Saved" : "Save", action: saveSecret)
                             .disabled(secretSaved)
                     }
-                    Text("Stored in your Keychain.").font(.caption).foregroundStyle(.secondary)
+                    Text(model.config.settings.iCloudSync ? "Stored in this Mac's Keychain. Enter it on each Mac." : "Stored in your Keychain.").font(.caption).foregroundStyle(.secondary)
                 }
             }
 

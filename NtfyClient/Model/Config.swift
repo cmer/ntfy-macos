@@ -31,6 +31,8 @@ struct AppSettings: Codable, Equatable {
     var snoozedUntil: Date?
     /// Number of messages kept in history.
     var historyLimit = 500
+    /// Keeps servers and topics the same on all Macs. These settings themselves don't sync.
+    var iCloudSync = false
 
     init() {}
 
@@ -38,9 +40,10 @@ struct AppSettings: Codable, Equatable {
         let c = try decoder.container(keyedBy: CodingKeys.self)
         snoozedUntil = try c.decodeIfPresent(Date.self, forKey: .snoozedUntil)
         historyLimit = try c.value(.historyLimit, default: 500)
+        iCloudSync = try c.value(.iCloudSync, default: false)
     }
 
-    private enum CodingKeys: String, CodingKey { case snoozedUntil, historyLimit }
+    private enum CodingKeys: String, CodingKey { case snoozedUntil, historyLimit, iCloudSync }
 }
 
 struct Server: Codable, Identifiable, Hashable {
@@ -93,8 +96,10 @@ struct Topic: Codable, Identifiable, Hashable {
     var name: String
     var displayName: String
     var emoji: String
-    /// Whether the app keeps a connection open for this topic.
+    /// Whether to subscribe to this topic. Synced; see `isActive` for this Mac.
     var enabled: Bool
+    /// Overrides `enabled` on this Mac only.
+    var enabledHere: Bool?
     var showNotifications: Bool
     /// Messages below this priority (1–5) are kept in history only.
     var minPriority: Int
@@ -110,7 +115,7 @@ struct Topic: Codable, Identifiable, Hashable {
 
     init(
         id: UUID = UUID(), serverID: Server.ID, name: String, displayName: String = "", emoji: String = "🔔",
-        enabled: Bool = true, showNotifications: Bool = true, minPriority: Int = 1,
+        enabled: Bool = true, enabledHere: Bool? = nil, showNotifications: Bool = true, minPriority: Int = 1,
         sound: String = SoundName.systemDefault, alertSound: String = "Basso", timeSensitive: Bool = true,
         mutedUntil: Date? = nil, subscribedAt: Date = .now
     ) {
@@ -120,6 +125,7 @@ struct Topic: Codable, Identifiable, Hashable {
         self.displayName = displayName
         self.emoji = emoji
         self.enabled = enabled
+        self.enabledHere = enabledHere
         self.showNotifications = showNotifications
         self.minPriority = minPriority
         self.sound = sound
@@ -137,6 +143,7 @@ struct Topic: Codable, Identifiable, Hashable {
         displayName = try c.value(.displayName, default: "")
         emoji = try c.value(.emoji, default: "🔔")
         enabled = try c.value(.enabled, default: true)
+        enabledHere = try c.decodeIfPresent(Bool.self, forKey: .enabledHere)
         showNotifications = try c.value(.showNotifications, default: true)
         minPriority = try c.value(.minPriority, default: 1)
         sound = try c.value(.sound, default: SoundName.systemDefault)
@@ -147,11 +154,14 @@ struct Topic: Codable, Identifiable, Hashable {
     }
 
     private enum CodingKeys: String, CodingKey {
-        case id, serverID, name, displayName, emoji, enabled, showNotifications, minPriority
+        case id, serverID, name, displayName, emoji, enabled, enabledHere, showNotifications, minPriority
         case sound, alertSound, timeSensitive, mutedUntil, subscribedAt
     }
 
     var title: String { displayName.isEmpty ? name : displayName }
+
+    /// Whether this Mac keeps a connection open for the topic.
+    var isActive: Bool { enabledHere ?? enabled }
 
     func isMuted(at date: Date = .now) -> Bool {
         guard let mutedUntil else { return false }

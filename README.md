@@ -9,6 +9,7 @@ An unofficial macOS menu bar app for [ntfy](https://ntfy.sh). Subscribe to topic
 - Priority 5 can break through Focus (time-sensitive; release builds only)
 - Catches up on missed messages after sleep, network changes or a restart, without duplicates
 - Username/password or access-token auth, stored in the Keychain
+- Optional iCloud sync of servers and topics between Macs, with a per-Mac on/off override for each topic (release builds only)
 - `ntfy://host/topic` links subscribe in one click
 - Sandboxed. The App Store build has no third-party dependencies; the GitHub build adds [Sparkle](https://sparkle-project.org) for updates
 
@@ -51,7 +52,7 @@ Scripts/release.sh 1.2.0 github --draft  # one destination; GitHub release as a 
 Scripts/release.sh 1.2.0 --no-upload     # sign and package locally, publish nothing
 ```
 
-The version comes from the tag (or the argument) and the build number is a UTC timestamp, so `MARKETING_VERSION` in `project.yml` only matters for local builds. The tag is created if needed and pushed only after the uploads succeed. The App Store build is signed automatically through the App Store Connect API key, which also handles notarization. The Developer ID build uses the Developer ID Application certificate in your keychain, with a provisioning profile that `Scripts/asc-profile.swift` creates through the API. The profile is needed for the time-sensitive notifications entitlement, and cloud-managed Developer ID signing needs Account Holder approval. Distribution builds use `NtfyClient/NtfyClient-Distribution.entitlements`; local builds can't carry provisioning-only entitlements, so they leave it out.
+The version comes from the tag (or the argument) and the build number is a UTC timestamp, so `MARKETING_VERSION` in `project.yml` only matters for local builds. The tag is created if needed and pushed only after the uploads succeed. The App Store build is signed automatically through the App Store Connect API key, which also handles notarization. The Developer ID build uses the Developer ID Application certificate in your keychain, with a provisioning profile that `Scripts/asc-profile.swift` creates through the API. The profile is needed for the time-sensitive notifications and iCloud entitlements, and cloud-managed Developer ID signing needs Account Holder approval. Distribution builds use `NtfyClient/NtfyClient-Distribution.entitlements`; local builds can't carry provisioning-only entitlements, so they leave it out.
 
 Before the first App Store upload, create the app record in App Store Connect with the bundle ID `org.bloomworks.ntfy`.
 
@@ -76,6 +77,7 @@ The release is created as a draft and published only after its appcast is attach
 |---|---|
 | Servers, topics, settings | `~/Library/Containers/org.bloomworks.ntfy/Data/Library/Application Support/NtfyClient/config.json` |
 | Message history | `messages.json` in the same folder |
+| iCloud sync (off by default) | iCloud key-value storage; the last synced state is in `sync.json` in the same folder |
 | Passwords and tokens | Keychain, service `org.bloomworks.ntfy.server` |
 
 ## Code map
