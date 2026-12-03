@@ -2,6 +2,14 @@
 
 An unofficial macOS menu bar app for [ntfy](https://ntfy.sh). Subscribe to topics on ntfy.sh or your own servers and get native macOS notifications.
 
+![The ntfy Client feed open from the menu bar](docs/app-store/screenshots/1-menu-bar.png)
+
+| ![Notifications with action buttons](docs/app-store/screenshots/2-notifications.png) | ![Topic settings](docs/app-store/screenshots/3-topics.png) |
+|---|---|
+| ![Server settings](docs/app-store/screenshots/4-servers.png) | ![The feed in dark mode](docs/app-store/screenshots/5-more.png) |
+
+## Features
+
 - Any number of servers and topics, with one streaming connection per server
 - Native notifications with click URLs, ntfy action buttons and image attachments
 - Feed in the menu bar: filter by topic, unread markers, publish a message
@@ -9,13 +17,22 @@ An unofficial macOS menu bar app for [ntfy](https://ntfy.sh). Subscribe to topic
 - Priority 5 can break through Focus (time-sensitive; release builds only)
 - Catches up on missed messages after sleep, network changes or a restart, without duplicates
 - Username/password or access-token auth, stored in the Keychain
-- Optional iCloud sync of servers and topics between Macs, with a per-Mac on/off override for each topic (release builds only)
 - `ntfy://host/topic` links subscribe in one click
 - Sandboxed. The App Store build has no third-party dependencies; the GitHub build adds [Sparkle](https://sparkle-project.org) for updates
 
-Requires macOS 14 or later.
+### iCloud sync
+
+Share your servers and topics between your Macs. Turn on Sync with iCloud in Settings → General on each Mac.
+
+- You can turn a topic on or off on one Mac without changing the others
+- Removing a topic or server removes it from all your Macs
+- Passwords, access tokens, mutes and message history stay on each Mac, so enter each server's password or token once per Mac
+
+Sync is off by default and needs a release build. Local builds aren't signed for iCloud.
 
 ## Install
+
+Requires macOS 14 or later.
 
 - **Mac App Store:** [ntfy Client for macOS](https://apps.apple.com/app/id6841788882)
 - **Homebrew:** `brew trust --cask cmer/tap/ntfy-client && brew install --cask cmer/tap/ntfy-client`
