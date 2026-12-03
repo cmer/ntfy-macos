@@ -6,6 +6,10 @@ a shorter version of the same news (`release/notes/<version>.md`).
 and uses it as the GitHub release notes, so write every entry for users: no
 code or how a fix works. Keep each bullet on one line: GitHub shows line breaks.
 
+## 0.2.1
+
+- The menu bar window now closes when you open Settings.
+
 ## 0.2.0
 
 - Turn on Sync with iCloud in Settings → General on each Mac to share your servers and topics between them. Passwords, tokens, mutes and message history stay on each Mac.
